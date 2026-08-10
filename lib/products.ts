@@ -50,7 +50,7 @@ const IMG = {
   MS002:    'https://pub-c7a22068052144a5805830c30d280128.r2.dev/tenants/c0542148-cfbe-4c44-b7f2-7b36465032a2/products/hn-ms-002/01.png',
   MAMS003:  'https://pub-c7a22068052144a5805830c30d280128.r2.dev/tenants/c0542148-cfbe-4c44-b7f2-7b36465032a2/products/hn-ma-ms-003/front-view-update-2026-08/01.webp',
   EB004:    'https://pub-c7a22068052144a5805830c30d280128.r2.dev/tenants/c0542148-cfbe-4c44-b7f2-7b36465032a2/products/hn-eb-004/01.jpg',
-  MSEB005:  'https://pub-c7a22068052144a5805830c30d280128.r2.dev/tenants/c0542148-cfbe-4c44-b7f2-7b36465032a2/products/hn-ms-eb-005/customer-update-2026-08/01.webp',
+  MSEB005:  'https://pub-c7a22068052144a5805830c30d280128.r2.dev/tenants/c0542148-cfbe-4c44-b7f2-7b36465032a2/products/hn-ms-eb-005/customer-update-2026-08-10/01.png',
   MAR006:   'https://pub-c7a22068052144a5805830c30d280128.r2.dev/tenants/c0542148-cfbe-4c44-b7f2-7b36465032a2/products/hn-ma-r-006/front-view-update-2026-08/01.webp',
   MSR007:   'https://pub-c7a22068052144a5805830c30d280128.r2.dev/tenants/c0542148-cfbe-4c44-b7f2-7b36465032a2/products/hn-ms-r-007/front-view-update-2026-08-v2/01.webp',
   MAMSR008: 'https://pub-c7a22068052144a5805830c30d280128.r2.dev/tenants/c0542148-cfbe-4c44-b7f2-7b36465032a2/products/hn-ma-ms-r-008/customer-update-2026-08/01.webp',
@@ -60,6 +60,10 @@ const IMG = {
 
 const correctedGallery = (slug: string) => [1, 2, 3].map((index) =>
   `https://pub-c7a22068052144a5805830c30d280128.r2.dev/tenants/c0542148-cfbe-4c44-b7f2-7b36465032a2/products/${slug}/customer-update-2026-08/0${index}.webp`,
+)
+
+const MSEB005_GALLERY = [1, 2, 3, 4, 5].map((index) =>
+  `https://pub-c7a22068052144a5805830c30d280128.r2.dev/tenants/c0542148-cfbe-4c44-b7f2-7b36465032a2/products/hn-ms-eb-005/customer-update-2026-08-10/0${index}.png`,
 )
 
 /* ─── Product Catalog ─────────────────────────────────────────────────────────── */
@@ -191,7 +195,7 @@ export const products: Product[] = [
     depositionProcess: 'Magnetron & Electron Beam',
     applications: ['Optical Thin Films', 'Semiconductor Thin Films', 'Wear-resistant & DLC Coatings'],
     image: IMG.MSEB005,
-    images: correctedGallery('hn-ms-eb-005'),
+    images: MSEB005_GALLERY,
     tagline: 'Unified sputtering and evaporation for advanced multilayer architectures',
     summary:
       'The HN-MS-EB-005 combines magnetron sputtering and electron beam evaporation within a single integrated vacuum system for advanced multilayer coating development. The platform supports optical filter stacks, functional semiconductor films, and hybrid coating architectures that use evaporation and reactive sputtering in one process environment.',
