@@ -3,6 +3,7 @@
 import { useActionState, useEffect } from 'react'
 import { CheckCircle, AlertCircle, Loader2 } from 'lucide-react'
 import { submitInquiry, type InquiryFormState, type InquiryType } from '@/app/actions/inquiry'
+import { InquiryCaptchaField } from '@/components/inquiry-captcha-field'
 
 const INQUIRY_TYPES: InquiryType[] = [
   'General Inquiry',
@@ -334,6 +335,11 @@ export function InquiryForm({
           <p id="message-error" role="alert" className="mt-1 text-xs text-red-400">{err('message')}</p>
         )}
       </div>
+
+      <InquiryCaptchaField
+        refreshKey={state.captchaRefreshKey ?? 0}
+        className="text-[var(--steel-light)]"
+      />
 
       {/* Submit */}
       <button

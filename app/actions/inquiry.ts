@@ -1,6 +1,10 @@
 'use server'
 
 import { createSupabaseClient, tenantId } from '@/lib/supabase'
+import {
+  createSupabaseCaptchaContextFromEnv,
+  verifyCaptchaSubmission,
+} from '@/lib/inquiry-captcha'
 
 export type InquiryType =
   | 'General Inquiry'
@@ -14,6 +18,7 @@ export interface InquiryFormState {
   success: boolean
   error: string | null
   fieldErrors?: Record<string, string>
+  captchaRefreshKey?: number
 }
 
 export interface InquiryPayload {
@@ -36,7 +41,7 @@ function validateEmail(email: string): boolean {
 }
 
 export async function submitInquiry(
-  _prevState: InquiryFormState,
+  prevState: InquiryFormState,
   formData: FormData,
 ): Promise<InquiryFormState> {
   // Extract and trim all fields
@@ -52,6 +57,32 @@ export async function submitInquiry(
   const desiredCoating   = (formData.get('desiredCoating')   as string | null)?.trim() ?? ''
   const expectedCapacity = (formData.get('expectedCapacity') as string | null)?.trim() ?? ''
   const message          = (formData.get('message')          as string | null)?.trim() ?? ''
+  const captchaScope     = (formData.get('captchaScope')     as string | null)?.trim() ?? ''
+  const captchaToken     = (formData.get('captchaToken')     as string | null)?.trim() ?? ''
+  const captchaAnswer    = (formData.get('captchaAnswer')    as string | null)?.trim() ?? ''
+  const captchaRefreshKey = (prevState.captchaRefreshKey ?? 0) + 1
+
+  try {
+    const secret = process.env.CAPTCHA_SECRET?.trim() ?? ''
+    const context = createSupabaseCaptchaContextFromEnv()
+    const captchaStore = context.store
+    const captchaTenantId = context.tenantId
+    const captchaSiteScope = context.siteScope
+    const captcha = await verifyCaptchaSubmission({
+      secret,
+      store: captchaStore,
+      tenantId: captchaTenantId,
+      siteScope: captchaSiteScope,
+      scope: captchaScope,
+      token: captchaToken,
+      answer: captchaAnswer,
+    })
+    if (!captcha.ok) {
+      return { success: false, error: 'The verification code is invalid or expired. Please try the new image.', captchaRefreshKey }
+    }
+  } catch {
+    return { success: false, error: 'Verification is temporarily unavailable. Please try again later.', captchaRefreshKey }
+  }
 
   // Field-level validation
   const fieldErrors: Record<string, string> = {}
@@ -64,7 +95,7 @@ export async function submitInquiry(
   if (!message)       fieldErrors.message = 'Message is required.'
 
   if (Object.keys(fieldErrors).length > 0) {
-    return { success: false, error: 'Please correct the highlighted fields.', fieldErrors }
+    return { success: false, error: 'Please correct the highlighted fields.', fieldErrors, captchaRefreshKey }
   }
 
   const payload: InquiryPayload = {
@@ -73,26 +104,13 @@ export async function submitInquiry(
     expectedCapacity, message,
   }
 
-  // ─── TODO: Insert into Supabase ──────────────────────────────────────────
-  // import { createClient } from '@/lib/supabase/server'
-  // const supabase = await createClient()
-  // const { error: dbError } = await supabase.from('inquiries').insert([{
-  //   ...payload,
-  //   created_at: new Date().toISOString(),
-  // }])
-  // if (dbError) {
-  //   console.error('[inquiry] DB error:', dbError.message)
-  //   return { success: false, error: 'We could not record your inquiry. Please email us directly.' }
-  // }
-  // ─────────────────────────────────────────────────────────────────────────
-
   const supabase = createSupabaseClient()
-  if (!supabase) return { success: false, error: 'Online submission is not configured. Please email info@huaningpvd.com.' }
+  if (!supabase) return { success: false, error: 'Online submission is not configured. Please email info@huaningpvd.com.', captchaRefreshKey }
   const details = [payload.message, payload.country && `Country / Region: ${payload.country}`, payload.application && `Application: ${payload.application}`, payload.workpieceMaterial && `Workpiece material: ${payload.workpieceMaterial}`, payload.desiredCoating && `Desired coating: ${payload.desiredCoating}`, payload.expectedCapacity && `Expected capacity: ${payload.expectedCapacity}`].filter(Boolean).join('\n\n')
   const { error: dbError } = await supabase.from('inquiries').insert({ tenant_id: tenantId, name: payload.name, email: payload.email, phone: payload.phone, company: payload.company, subject: [payload.inquiryType, payload.productModel].filter(Boolean).join(' — '), message: details })
   if (dbError) {
     console.error('[inquiry] insert failed:', dbError.message)
-    return { success: false, error: 'We could not record your inquiry. Please email us directly.' }
+    return { success: false, error: 'We could not record your inquiry. Please email us directly.', captchaRefreshKey }
   }
   return { success: true, error: null }
 }
